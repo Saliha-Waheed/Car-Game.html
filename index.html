@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Game</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background-color: black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+    canvas {
+        display: none;
+        border: 2px solid rgb(223, 43, 43);
+        background-color: rgb(206, 185, 185);
+    }
+    #startscreen, #gameoverscreen {
+        text-align: center;
+        color: white;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 18px;
+        margin-top: 20px;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<div id="startscreen">
+    <h1>Car Game</h1>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<canvas id="gamecanvas" width="400" height="600"></canvas>
+
+<div id="gameoverscreen" style="display:none;">
+    <h2>Game Over</h2>
+    <p id="finalscore"></p>
+    <button onclick="restartGame()">Restart</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gamecanvas");
+const ctx = canvas.getContext("2d");
+
+const startscreen = document.getElementById("startscreen");
+const gameoverscreen = document.getElementById("gameoverscreen");
+const finalScore = document.getElementById("finalscore");
+
+let car, obstacles, score, level;
+let gameInterval, obstaclesInterval, gameOver;
+
+function startGame(){
+    startscreen.style.display = "none";
+    canvas.style.display = "block";
+    gameoverscreen.style.display = "none";
+
+    car = { x: canvas.width / 2 - 20, y: canvas.height - 80, width: 40, height: 60, speed: 5 };
+    obstacles = [];
+    score = 0;
+    level = 1;
+    gameOver = false;
+
+    document.addEventListener("keydown", handleKey);
+    gameInterval = requestAnimationFrame(updateGame);
+    obstaclesInterval = setInterval(createObstacles, 1500);
+}
+
+function restartGame(){
+    location.reload();
+}
+
+function handleKey(e){
+    if (e.key === "ArrowLeft" && car.x > 0) car.x -= car.speed;
+    if (e.key === "ArrowRight" && car.x + car.width < canvas.width) car.x += car.speed;
+}
+
+// function createObstacles(){
+//     const width = 40;
+//     const x = Math.random() * (canvas.width - width);
+//     const speed = 2 + level;
+//     obstacles.push({ x, y: -60, width, height: 60, speed });
+// }
+function createObstacles(){
+    const width = 40;
+    let x;
+    do {
+        x = Math.random() * (canvas.width - width);
+    } while (Math.abs(x - car.x) < car.width);
+
+    const speed = 2 + level;
+    obstacles.push({ x, y: -60, width, height: 60, speed });
+}
+function checkCollision(a, b){
+    let margin = 5; 
+    return (
+        a.x < b.x + b.width - margin &&
+        a.x + a.width > b.x + margin &&
+        a.y < b.y + b.height - margin &&
+        a.y + a.height > b.y + margin
+    );
+}
+
+
+function updateGame(){
+    if (gameOver) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Car
+    ctx.fillStyle = "red";
+    ctx.fillRect(car.x, car.y, car.width, car.height);
+
+                                // Obstacles//..
+    ctx.fillStyle = "black";
+    obstacles.forEach((obs, i) => {
+        obs.y += obs.speed;
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+        if (checkCollision(car, obs)) {
+            endGame();
+        }
+
+        if (obs.y > canvas.height) {
+            obstacles.splice(i, 1);
+            score++;
+            if (score % 10 === 0) level++;
+        }
+    });
+
+                              // Score & Level//...
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 10, 30);
+    ctx.fillText("Level: " + level, 10, 60);
+
+    requestAnimationFrame(updateGame);
+}
+
+function endGame(){
+    gameOver = true;
+    cancelAnimationFrame(gameInterval);
+    clearInterval(obstaclesInterval);
+    canvas.style.display = "none";
+    gameoverscreen.style.display = "block";
+    finalScore.textContent = `Your Score: ${score} | Level Reached: ${level}`;
+}
+</script>
+
+</body>
+</html>
